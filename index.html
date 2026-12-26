@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Синхронизация</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; }
+    textarea { width: 100%; height: 250px; font-size: 16px; padding: 10px; box-sizing: border-box; border-radius: 8px; border: 1px solid #ccc; }
+  </style>
+</head>
+<body>
+  <h3>Общий блокнот в реальном времени</h3>
+  <textarea id="editor" placeholder="Начните печатать..."></textarea>
+
+  <script>
+    const SUPABASE_URL = 'https://ilhhzetbjjxqhahafvta.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_vEUxUj_GNPGsGrhgmWQzVw_D0Za-Qko';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const editor = document.getElementById('editor');
+
+    async function loadInitialData() {
+      const { data } = await db.from('notes').select('content').eq('id', 1).single();
+      if (data) editor.value = data.content || '';
+    }
+    loadInitialData();
+
+    editor.addEventListener('input', async () => {
+      await db.from('notes').update({ content: editor.value }).eq('id', 1);
+    });
+
+    db.channel('room1')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'notes' }, (payload) => {
+        if (editor.value !== payload.new.content) {
+          editor.value = payload.new.content;
+        }
+      })
+      .subscribe();
+  </script>
+</body>
+</html>
