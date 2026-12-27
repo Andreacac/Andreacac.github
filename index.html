@@ -68,7 +68,6 @@
       transition: background-color 0.25s ease;
     }
 
-    /* Экран входа и регистрации MAX ID */
     .auth-screen {
       position: fixed;
       inset: 0;
@@ -258,7 +257,6 @@
       cursor: not-allowed;
     }
 
-    /* Основной контейнер приложения */
     .app-shell {
       width: 100%;
       max-width: 1040px;
@@ -279,7 +277,6 @@
       }
     }
 
-    /* Боковая панель */
     .sidebar {
       width: 330px;
       background-color: var(--bg-sidebar);
@@ -333,7 +330,6 @@
       gap: 6px;
     }
 
-    /* Карточка профиля пользователя */
     .user-card {
       padding: 10px 14px;
       border-bottom: 1px solid var(--border-color);
@@ -520,7 +516,6 @@
       flex-shrink: 0;
     }
 
-    /* Основная область активного чата */
     .chat-main {
       flex: 1;
       display: flex;
@@ -663,7 +658,6 @@
       box-shadow: 0 3px 10px rgba(71, 26, 255, 0.3);
     }
 
-    /* Сообщения */
     .messages {
       flex: 1;
       overflow-y: auto;
@@ -798,7 +792,6 @@
       color: rgba(255, 255, 255, 0.85);
     }
 
-    /* Ввод текста */
     .input-area {
       background-color: var(--bg-surface);
       border-top: 1px solid var(--border-color);
@@ -865,7 +858,6 @@
       padding: 24px;
     }
 
-    /* Модальное окно создания чата */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -986,7 +978,6 @@
 </head>
 <body>
 
-  <!-- Экран регистрации и входа в MAX ID -->
   <div class="auth-screen" id="auth-screen">
     <div class="auth-card">
       <div class="auth-top">
@@ -1039,7 +1030,6 @@
     </div>
   </div>
 
-  <!-- Основной интерфейс мессенджера -->
   <div class="app-shell" id="app-shell">
     <aside class="sidebar">
       <div class="sidebar-header">
@@ -1053,7 +1043,6 @@
         </div>
       </div>
 
-      <!-- Профиль текущего авторизованного пользователя -->
       <div class="user-card">
         <div class="user-card-left">
           <div class="user-card-avatar" id="my-avatar">?</div>
@@ -1107,7 +1096,6 @@
     </main>
   </div>
 
-  <!-- Модальное окно создания нового чата -->
   <div class="modal-backdrop" id="new-chat-modal" onclick="if(event.target===this) closeNewChatModal()">
     <div class="modal-card">
       <div class="modal-title">Новый чат в MAX</div>
@@ -1151,7 +1139,6 @@
     const headerSubtitleEl = document.getElementById('header-subtitle');
     const deleteChatBtn = document.getElementById('delete-chat-btn');
 
-    // Управление темой
     const savedTheme = localStorage.getItem('max_chat_theme') || 'light';
     if (savedTheme === 'dark') {
       document.documentElement.setAttribute('data-theme', 'dark');
@@ -1175,7 +1162,6 @@
       updateThemeIcons();
     }
 
-    // Базовые чаты
     const DEFAULT_CHATS = [
       { id: 'general', title: 'Общий чат', icon: '💬', verified: true, system: true, desc: 'Главный канал общения' },
       { id: 'news', title: 'Новости и анонсы', icon: '📢', verified: true, system: true, desc: 'Важные события MAX' },
@@ -1183,9 +1169,8 @@
       { id: 'games', title: 'Игры и киберспорт', icon: '🎮', verified: false, system: true, desc: 'Поиск тиммейтов' }
     ];
 
-    // Общее состояние приложения (хранится в notes2 id=1)
     let state = {
-      users: {}, // login -> { login, displayName, passwordHash, avatarGrad, createdAt }
+      users: {},
       chats: [...DEFAULT_CHATS],
       messagesByChat: {
         general: [],
@@ -1200,7 +1185,6 @@
     let lastReadCounts = JSON.parse(localStorage.getItem('max_read_counts') || '{}');
     let isStateLoaded = false;
 
-    // Хеширование пароля через Web Crypto API (SHA-256)
     async function hashPassword(password) {
       const msgUint8 = new TextEncoder().encode('max_salt_' + password);
       const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
@@ -1208,7 +1192,6 @@
       return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
-    // Режимы формы: 'login' | 'register'
     let authMode = 'login';
     let selectedColorGrad = 'linear-gradient(135deg, #471AFF, #9500FF)';
 
@@ -1229,6 +1212,40 @@
       document.getElementById('color-group').style.display = mode === 'register' ? 'flex' : 'none';
       document.getElementById('auth-password').setAttribute('autocomplete', mode === 'register' ? 'new-password' : 'current-password');
       authSubmitBtn.textContent = mode === 'register' ? 'Создать MAX ID' : 'Войти в MAX';
+    }
+
+    function dmChatId(loginA, loginB) {
+      const sorted = [loginA, loginB].sort();
+      return 'dm_' + sorted[0] + '_' + sorted[1];
+    }
+
+    function ensureDmChat(peerLogin) {
+      if (!currentUser) return null;
+      const myLogin = currentUser.login;
+      const id = dmChatId(myLogin, peerLogin);
+      let chat = state.chats.find(c => c.id === id);
+      if (!chat) {
+        const peer = state.users[peerLogin];
+        chat = {
+          id: id,
+          title: peer ? peer.displayName : '@' + peerLogin,
+          icon: peer ? '✉️' : '💌',
+          verified: false,
+          system: false,
+          dm: true,
+          peerLogin: peerLogin,
+          desc: 'Личные сообщения с @' + peerLogin
+        };
+        state.chats.push(chat);
+        if (!state.messagesByChat[id]) state.messagesByChat[id] = [];
+      }
+      return id;
+    }
+
+    function openDmWith(peerLogin) {
+      const id = ensureDmChat(peerLogin);
+      if (!id) return;
+      selectChat(id);
     }
 
     function applyUserSession(userObj) {
@@ -1254,7 +1271,6 @@
       authScreen.classList.remove('hidden');
     }
 
-    // Отправка формы регистрации / входа
     authForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       authErrorEl.textContent = '';
@@ -1274,7 +1290,6 @@
 
       authSubmitBtn.disabled = true;
       try {
-        // Всегда подтягиваем актуальную базу перед проверкой
         await fetchLatestState();
         const passHash = await hashPassword(password);
 
@@ -1389,7 +1404,22 @@
 
       const filtered = state.chats.filter(c => c.title.toLowerCase().includes(query));
 
-      filtered.forEach(chat => {
+      const dmChats = currentUser ? Object.values(state.users)
+        .filter(u => u.login !== currentUser.login)
+        .map(u => ({
+          id: dmChatId(currentUser.login, u.login),
+          title: u.displayName,
+          icon: '✉️',
+          verified: false,
+          system: false,
+          dm: true,
+          peerLogin: u.login,
+          desc: 'Личные сообщения с @' + u.login
+        })) : [];
+
+      const allChats = [...filtered, ...dmChats.filter(d => !filtered.some(c => c.id === d.id))];
+
+      allChats.forEach(chat => {
         const msgs = state.messagesByChat[chat.id] || [];
         const lastMsg = msgs[msgs.length - 1];
         const isMyLast = lastMsg && currentUser && lastMsg.userLogin === currentUser.login;
@@ -1489,7 +1519,6 @@
       appShell.classList.remove('mobile-chat-open');
     }
 
-    // Инициализация при загрузке страницы
     (async function initApp() {
       const savedSession = localStorage.getItem('max_session_user');
       if (savedSession) {
@@ -1503,7 +1532,6 @@
 
       await fetchLatestState();
 
-      // Проверка валидности сохранённой сессии в базе
       if (currentUser && state.users[currentUser.login]) {
         const freshUser = state.users[currentUser.login];
         if (freshUser.passwordHash === currentUser.passwordHash) {
@@ -1514,7 +1542,6 @@
       }
     })();
 
-    // Отправка сообщения
     formEl.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!currentUser) return;
@@ -1573,7 +1600,6 @@
       await syncToSupabase();
     }
 
-    // Модальное окно создания чата
     let selectedEmoji = '💬';
     document.querySelectorAll('.emoji-opt').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1620,7 +1646,6 @@
       }
     });
 
-    // Подписка на изменения в реальном времени
     db.channel('room1')
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'notes2' }, (payload) => {
         if (payload.new && payload.new.content) {
