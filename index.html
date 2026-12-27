@@ -215,7 +215,7 @@
         <button type="button" class="logout-btn" onclick="logoutUser()">Выйти</button>
       </div>
       <div class="search-bar">
-        <input type="text" id="search-input" class="search-input" placeholder="Поиск чатов и людей..." oninput="renderChatList()">
+        <input type="text" id="search-input" class="search-input" placeholder="Поиск чатов и людей по логину..." oninput="renderChatList()">
       </div>
       <div class="chat-list" id="chat-list"></div>
     </aside>
@@ -341,7 +341,6 @@
       authSubmitBtn.textContent = mode === 'register' ? 'Создать MAX ID' : 'Войти в MAX';
     }
 
-    // Приватный чат: id из пары логинов, один диалог на двоих
     function dmChatId(loginA, loginB) { const s = [loginA, loginB].sort(); return 'dm_' + s[0] + '_' + s[1]; }
 
     function ensureDmChat(peerLogin) {
@@ -369,7 +368,7 @@
       myAvatar.style.background = userObj.avatarGrad || 'linear-gradient(135deg, #471AFF, #9500FF)';
       document.getElementById('my-displayname').textContent = userObj.displayName;
       document.getElementById('my-username').textContent = '@' + userObj.login;
-      renderAll(); // люди появляются сразу после входа
+      renderAll();
     }
 
     function logoutUser() {
@@ -431,7 +430,6 @@
           state.users = parsed.users || {};
           state.chats = Array.isArray(parsed.chats) && parsed.chats.length ? parsed.chats : [...DEFAULT_CHATS];
           state.messagesByChat = parsed.messagesByChat || {};
-          // восстановить потерянные приватные диалоги из users
           if (currentUser && state.users) {
             Object.values(state.users).forEach(u => {
               if (u.login !== currentUser.login) {
@@ -456,7 +454,7 @@
         if (data && data.content) applyRawContent(data.content);
       } catch (e) { console.error('fetchLatestState exception:', e); }
       isStateLoaded = true;
-      if (currentUser) renderAll(); // перерисовать после загрузки базы
+      if (currentUser) renderAll();
     }
 
     async function syncToSupabase() {
@@ -464,19 +462,24 @@
       catch (e) { console.error('syncToSupabase exception:', e); }
     }
 
-    // КЛЮЧЕВОЕ: список людей строится НЕЗАВИСИМО от того, есть ли уже DM-чат.
-    // Показываем ВСЕХ остальных при пустом поиске и совпавших по имени/логину при непустом.
+    // ПОИСК ПО ЛОГИНУ: главный сценарий — вводим @логин или просто логин, находим любого.
+    // Приоритет: сначала точное совпадение по логину (без @), потом по началу логина, потом по имени.
+    function findUsersByQuery(query) {
+      if (!currentUser || !query) return { exact: [], starts: [], byName: [] };
+      const q = query.toLowerCase().replace(/^@+/, ''); // «@alex» и «alex» — одно и то же
+      const all = Object.values(state.users).filter(u => u.login !== currentUser.login);
+      const exact = all.filter(u => u.login === q);
+      const starts = all.filter(u => u.login !== q && u.login.startsWith(q));
+      const byName = all.filter(u => u.login !== q && !u.login.startsWith(q) && (u.displayName || '').toLowerCase().includes(q));
+      return { exact, starts, byName };
+    }
+
     function renderChatList() {
-      const query = searchInputEl.value.trim().toLowerCase();
+      const query = searchInputEl.value.trim();
       chatListEl.innerHTML = '';
+      if (!isStateLoaded) return;
 
-      if (!isStateLoaded) return; // до первой загрузки базы не рисуем ничего
-
-      const baseChats = state.chats.filter(c => c.title.toLowerCase().includes(query));
-      const others = currentUser
-        ? Object.values(state.users).filter(u => u.login !== currentUser.login).sort((a, b) => (a.displayName || a.login).localeCompare(b.displayName || b.login))
-        : [];
-
+      const baseChats = state.chats.filter(c => c.title.toLowerCase().includes(query.toLowerCase()));
       const shownDmIds = new Set();
 
       baseChats.forEach(chat => {
@@ -495,42 +498,66 @@
           <div class="chat-avatar" style="background: ${getAvatarGradient(chat.id)}">${escapeHtml(chat.icon || '💬')}</div>
           <div class="chat-item-body">
             <div class="chat-item-top"><div class="chat-item-title">${escapeHtml(chat.title)}</div><div class="chat-item-time">${escapeHtml(timeText)}</div></div>
-            <div class="chat-item-bottom">
-              <div class="chat-item-preview">${escapeHtml(previewText)}</div>
-              ${unread > 0 ? `<span class="unread-badge">${unread}</span>` : ''}
-            </div>
+            <div class="chat-item-bottom"><div class="chat-item-preview">${escapeHtml(previewText)}</div>${unread > 0 ? `<span class="unread-badge">${unread}</span>` : ''}</div>
           </div>
         `;
         chatListEl.appendChild(item);
       });
 
-      // люди: не дублируем тех, чей DM-чат уже показан выше
-      const peopleToShow = others.filter(u => {
-        if (shownDmIds.has(dmChatId(currentUser.login, u.login))) return false;
-        if (query === '') return true;
-        return (u.displayName || '').toLowerCase().includes(query) || (u.login || '').toLowerCase().includes(query);
-      });
+      // Блок «ЛЮДИ»: при любом непустом запросе — ищем ПО ЛОГИНУ в первую очередь.
+      // Пустой запрос — показываем всех (для ориентира), но главное — непустой.
+      if (currentUser && query !== '') {
+        const { exact, starts, byName } = findUsersByQuery(query);
+        const ordered = [...exact, ...starts, ...byName]; // точный логин — первым
+        const peopleToShow = ordered.filter(u => !shownDmIds.has(dmChatId(currentUser.login, u.login)));
 
-      if (peopleToShow.length > 0) {
-        const label = document.createElement('div');
-        label.style.fontSize = '11px'; label.style.fontWeight = '700'; label.style.color = 'var(--text-secondary)'; label.style.padding = '10px 12px 4px';
-        label.textContent = 'ЛЮДИ';
-        chatListEl.appendChild(label);
+        if (peopleToShow.length > 0) {
+          const label = document.createElement('div');
+          label.style.fontSize = '11px'; label.style.fontWeight = '700'; label.style.color = 'var(--text-secondary)'; label.style.padding = '10px 12px 4px';
+          label.textContent = 'ЛЮДИ (по логину)';
+          chatListEl.appendChild(label);
 
-        peopleToShow.forEach(u => {
-          const initial = (u.displayName || u.login || '?').trim().charAt(0).toUpperCase();
-          const row = document.createElement('div');
-          row.className = 'user-pick';
-          row.onclick = () => openDmWith(u.login);
-          row.innerHTML = `
-            <div class="user-pick-avatar" style="background: ${getAvatarGradient(u.login)}">${escapeHtml(initial)}</div>
-            <div class="user-pick-meta">
-              <div class="user-pick-name">${escapeHtml(u.displayName)}</div>
-              <div class="user-pick-login">@${escapeHtml(u.login)}</div>
-            </div>
-          `;
-          chatListEl.appendChild(row);
-        });
+          peopleToShow.forEach(u => {
+            const initial = (u.displayName || u.login || '?').trim().charAt(0).toUpperCase();
+            const row = document.createElement('div');
+            row.className = 'user-pick';
+            row.onclick = () => openDmWith(u.login);
+            row.innerHTML = `
+              <div class="user-pick-avatar" style="background: ${getAvatarGradient(u.login)}">${escapeHtml(initial)}</div>
+              <div class="user-pick-meta">
+                <div class="user-pick-name">${escapeHtml(u.displayName)}</div>
+                <div class="user-pick-login">@${escapeHtml(u.login)}</div>
+              </div>
+            `;
+            chatListEl.appendChild(row);
+          });
+        } else if (ordered.length > 0) {
+          // все найденные уже показаны как DM-чаты выше — не рисуем дубль, но и не «пусто»
+        }
+      } else if (currentUser && query === '') {
+        // пустой запрос — все остальные люди, как список контактов
+        const others = Object.values(state.users).filter(u => u.login !== currentUser.login).sort((a, b) => (a.displayName || a.login).localeCompare(b.displayName || b.login));
+        const peopleToShow = others.filter(u => !shownDmIds.has(dmChatId(currentUser.login, u.login)));
+        if (peopleToShow.length > 0) {
+          const label = document.createElement('div');
+          label.style.fontSize = '11px'; label.style.fontWeight = '700'; label.style.color = 'var(--text-secondary)'; label.style.padding = '10px 12px 4px';
+          label.textContent = 'ЛЮДИ';
+          chatListEl.appendChild(label);
+          peopleToShow.forEach(u => {
+            const initial = (u.displayName || u.login || '?').trim().charAt(0).toUpperCase();
+            const row = document.createElement('div');
+            row.className = 'user-pick';
+            row.onclick = () => openDmWith(u.login);
+            row.innerHTML = `
+              <div class="user-pick-avatar" style="background: ${getAvatarGradient(u.login)}">${escapeHtml(initial)}</div>
+              <div class="user-pick-meta">
+                <div class="user-pick-name">${escapeHtml(u.displayName)}</div>
+                <div class="user-pick-login">@${escapeHtml(u.login)}</div>
+              </div>
+            `;
+            chatListEl.appendChild(row);
+          });
+        }
       }
     }
 
@@ -579,7 +606,6 @@
         try { const parsedUser = JSON.parse(savedSession); if (parsedUser && parsedUser.login) applyUserSession(parsedUser); } catch (e) {}
       }
       await fetchLatestState();
-      // после загрузки — ещё раз: люди должны появиться даже при пустом поиске
       if (currentUser) renderAll();
     })();
 
