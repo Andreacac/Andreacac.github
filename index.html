@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Kactus - Мессенджер</title>
+<title>Kactus v3.1 (01.01) - Мессенджер</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root { --kac-green: #2ECC71; --kac-emerald: #1F9D55; --kac-teal: #17A589; --kac-mint: #58D68D; --kac-gradient: linear-gradient(135deg, #2ECC71 0%, #1F9D55 100%); --kac-accent-gradient: linear-gradient(135deg, #58D68D 0%, #2ECC71 50%, #1F9D55 100%); --bg-outer: #e8f5e9; --bg-sidebar: #ffffff; --bg-chat: #f1f8f2; --bg-surface: #ffffff; --bg-input: #e8f5e9; --bg-hover: #e0f2e8; --bg-active-chat: linear-gradient(135deg, rgba(46, 204, 113, 0.14) 0%, rgba(31, 157, 85, 0.14) 100%); --text-primary: #14231a; --text-secondary: #5d7a68; --msg-other-bg: #ffffff; --msg-other-text: #14231a; --msg-mine-bg: linear-gradient(135deg, #2ECC71 0%, #34C98a 100%); --msg-mine-text: #ffffff; --border-color: rgba(46, 204, 113, 0.18); --shadow: 0 12px 40px rgba(23, 101, 60, 0.12); --danger: #e74c3c; }
@@ -135,6 +135,43 @@ body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI"
 .members-row { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 0; }
 .section-label { font-size: 12px; font-weight: 700; color: var(--text-secondary); margin: 6px 2px 4px; }
 @media (max-width: 720px) { .sidebar { width: 100%; } .app-shell.mobile-chat-open .sidebar { display: none; } .app-shell:not(.mobile-chat-open) .chat-main { display: none; } .back-btn { display: flex; } }
+
+.compose-btn { background: var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); width:44px; height:44px; border-radius:50%; cursor:pointer; font-size:19px; display:flex; align-items:center; justify-content:center; transition:transform .15s,border-color .2s; flex-shrink:0; }
+.compose-btn:hover { border-color: var(--kac-emerald); }
+.compose-btn:active { transform:scale(.92); }
+.compose-btn.recording { background:#e74c3c; border-color:#e74c3c; color:#fff; animation:kacPulse 1s infinite; }
+@keyframes kacPulse { 0%,100%{box-shadow:0 0 0 0 rgba(231,76,60,.45);} 50%{box-shadow:0 0 0 8px rgba(231,76,60,0);} }
+.msg-img { display:block; max-width:min(280px,60vw); max-height:340px; border-radius:14px; margin:2px 0 4px; cursor:zoom-in; object-fit:cover; }
+.lightbox { position:fixed; inset:0; background:rgba(8,14,10,.88); display:none; align-items:center; justify-content:center; z-index:300; padding:20px; cursor:zoom-out; }
+.lightbox.open { display:flex; }
+.lightbox img { max-width:100%; max-height:100%; border-radius:12px; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+.msg-audio { display:flex; align-items:center; margin:2px 0 4px; }
+.msg-audio audio { width:min(240px,58vw); height:36px; }
+.call-overlay { position:fixed; inset:0; background:linear-gradient(160deg,#0c2015 0%,#10231a 55%,#0a1410 100%); display:none; flex-direction:column; align-items:center; justify-content:space-between; z-index:400; padding:36px 20px calc(30px + env(safe-area-inset-bottom)); color:#fff; }
+.call-overlay.open { display:flex; }
+.call-video-wrap { position:absolute; inset:0; display:none; background:#000; }
+.call-video-wrap.active { display:block; }
+.call-video-wrap video { width:100%; height:100%; object-fit:cover; }
+.call-pip { position:absolute; right:14px; top:calc(14px + env(safe-area-inset-top)); width:104px; height:150px; border-radius:16px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.22); background:#111; }
+.call-pip video { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+.call-center { position:relative; display:flex; flex-direction:column; align-items:center; gap:12px; margin-top:8dvh; text-align:center; z-index:2; }
+.call-avatar { width:112px; height:112px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:44px; font-weight:800; color:#fff; text-transform:uppercase; box-shadow:0 18px 50px rgba(46,204,113,.35); animation:callPulse 1.8s infinite; }
+@keyframes callPulse { 0%,100% { box-shadow:0 0 0 0 rgba(46,204,113,.4); } 50% { box-shadow:0 0 0 18px rgba(46,204,113,0); } }
+.call-name { font-size:22px; font-weight:800; max-width:82vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.call-status { font-size:14px; color:rgba(255,255,255,.75); font-variant-numeric:tabular-nums; }
+.call-tip { font-size:11px; color:rgba(255,255,255,.4); max-width:280px; }
+.call-controls { display:flex; align-items:center; gap:16px; z-index:2; }
+.call-btn { width:62px; height:62px; border-radius:50%; border:none; font-size:24px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform .15s, opacity .2s; }
+.call-btn:active { transform:scale(.92); }
+.call-btn.accept { background:#2ECC71; color:#fff; box-shadow:0 10px 26px rgba(46,204,113,.45); }
+.call-btn.end { background:#e74c3c; color:#fff; box-shadow:0 10px 26px rgba(231,76,60,.45); }
+.call-btn.end svg { transform:rotate(135deg); }
+.call-btn.mid { background:rgba(255,255,255,.14); color:#fff; backdrop-filter:blur(6px); width:52px; height:52px; font-size:20px; }
+.call-btn.mid.off { background:rgba(231,76,60,.85); }
+.call-toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px); background:rgba(16,35,24,.95); color:#fff; font-size:13px; font-weight:600; padding:10px 16px; border-radius:14px; border:1px solid var(--border-color); opacity:0; pointer-events:none; transition:all .25s; z-index:500; max-width:86vw; text-align:center; }
+.call-toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+.msg-row.sys { align-self:center; max-width:92%; }
+.sys-msg { background:var(--bg-input); color:var(--text-secondary); font-size:12.5px; font-weight:600; padding:6px 14px; border-radius:14px; border:1px solid var(--border-color); }
 </style>
 </head>
 <body>
@@ -215,17 +252,42 @@ body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI"
 </div>
 </div>
 <div class="header-controls">
-<button class="icon-btn" onclick="clearCurrentChat()" title="Очистить сообщения в этом чате">🗑️</button>
+<button class="icon-btn call-dm-btn" style="display:none;" onclick="startCallUI(false)" title="Аудиозвонок">📞</button><button class="icon-btn call-dm-btn" style="display:none;" onclick="startCallUI(true)" title="Видеозвонок">📹</button><button class="icon-btn" onclick="clearCurrentChat()" title="Очистить сообщения в этом чате">🗑️</button>
 <button class="icon-btn" id="delete-chat-btn" onclick="deleteCurrentChat()" title="Удалить этот чат" style="display:none;">✕</button>
 </div>
 </div>
 <div class="messages" id="messages"></div>
 <form class="input-area" id="chat-form">
+<button type="button" id="attach-btn" class="compose-btn" title="Отправить фото">📷</button>
+<input type="file" id="file-input" accept="image/*" hidden>
+<button type="button" id="mic-btn" class="compose-btn" title="Голосовое сообщение">🎤</button>
 <input type="text" id="msg-input" class="msg-input" placeholder="Написать сообщение..." autocomplete="off">
 <button type="submit" class="send-btn" title="Отправить"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
 </form>
 </main>
 </div>
+<div class="lightbox" id="lightbox"><img id="lightbox-img" alt=""></div>
+<div class="call-overlay" id="call-overlay">
+<div class="call-video-wrap" id="call-video-wrap">
+<video id="call-remote-video" autoplay playsinline></video>
+<div class="call-pip"><video id="call-local-video" autoplay playsinline muted></video></div>
+</div>
+<div class="call-center">
+<div class="call-avatar" id="call-avatar">?</div>
+<div class="call-name" id="call-name">Звонок</div>
+<div class="call-status" id="call-status"></div>
+<div class="call-tip" id="call-tip"></div>
+</div>
+<div class="call-controls">
+<button type="button" class="call-btn accept" id="call-accept-btn" onclick="acceptCall()">✓</button>
+<button type="button" class="call-btn mid" id="call-mic-btn" onclick="toggleCallMic()">🎤</button>
+<button type="button" class="call-btn mid" id="call-cam-btn" onclick="toggleCallCam()">📷</button>
+<button type="button" class="call-btn accept" id="call-decline-btn" onclick="declineCall()">✕</button>
+<button type="button" class="call-btn end" id="call-end-btn" onclick="hangupCall()"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></button>
+</div>
+<audio id="call-remote-audio" autoplay></audio>
+</div>
+<div class="call-toast" id="call-toast"></div>
 <div class="modal-backdrop" id="new-chat-modal" onclick="if(event.target===this) closeNewChatModal()">
 <div class="modal-card">
 <div class="modal-title">Новый чат в Kactus</div>
@@ -250,9 +312,12 @@ body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI"
 </div>
 </div>
 <script>
+function showDiagBanner(t){var b=document.getElementById('diag-banner');if(!b){b=document.createElement('div');b.id='diag-banner';b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#b3261e;color:#fff;font:12px/1.4 monospace;padding:8px 10px;white-space:pre-wrap;word-break:break-all;max-height:40%;overflow:auto';document.body.appendChild(b)}b.textContent=(b.textContent?b.textContent+'\n':'')+String(t).slice(0,400)}
 const SUPABASE_URL = 'https://ilhhzetbjjxqhahafvta.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_vEUxUj_GNPGsGrhgmWQzVw_D0Za-Qko';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+window.addEventListener('error',function(e){try{showDiagBanner('Ошибка: '+(e.message||e.type)+(e.lineno?' (строка '+e.lineno+')':''))}catch(x){}});
+window.addEventListener('unhandledrejection',function(e){try{var r=e.reason;showDiagBanner('Ошибка: '+(r&&r.message?r.message:r))}catch(x){}});
 const authScreen = document.getElementById('auth-screen');
 const authForm = document.getElementById('auth-form');
 const authErrorEl = document.getElementById('auth-error');
@@ -392,7 +457,7 @@ if (chat.dm) {
   return parts.length === 2 && (parts[0] === user.login || parts[1] === user.login);
 }
 if (Array.isArray(chat.members)) return chat.members.includes(user.login) || chat.creator === user.login;
-return false;
+return true;
 }
 function ensureDmChat(peerLogin) {
 if (!currentUser) return null;
@@ -466,23 +531,24 @@ let hash = 0; const str = String(seed || '');
 for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
 return gradients[Math.abs(hash) % gradients.length];
 }
-function msgKey(m) { return (m.userLogin || '') + '|' + (m.time || '') + '|' + (m.text || ''); }
+function msgKey(m) { return (m.userLogin || '') + '|' + (m.time || '') + '|' + (m.text || '') + '|' + (m.muid || ''); }
 function registryPayload(nonce, includeInbox) {
 const payload = { users: state.users, chats: state.chats, schema: 2, rev: localRev + 1, registryNonce: nonce };
 if (Object.keys(clearedFlags).length) payload.cleared = clearedFlags;
 if (includeInbox) payload.messagesByChat = state.messagesByChat;
 return JSON.stringify(payload);
 }
-function msgIdOf(chatId, time, userLogin, text) {
-const h = sha256Hex('kactus_msg_' + chatId + '|' + time + '|' + userLogin + '|' + text);
+function msgIdOf(chatId, time, userLogin, text, extra) {
+const h = sha256Hex('kactus_msg_' + chatId + '|' + time + '|' + userLogin + '|' + (text || '') + '|' + (extra || ''));
 return parseInt(h.slice(0, 13), 16);
 }
 function addMsgRecord(rec, notify) {
 if (!rec || !rec.chatId || rec.id == null) return false;
+if (rec.kind === 'call') return false;
 if (knownMsgIds.has(rec.id)) return false;
 knownMsgIds.add(rec.id);
 if (!state.messagesByChat[rec.chatId]) state.messagesByChat[rec.chatId] = [];
-const msg = { userLogin: rec.userLogin, author: rec.author || 'Участник', avatarGrad: rec.avatarGrad, text: rec.text || '', time: rec.time || '', ts: rec.ts || 0, id: rec.id };
+const msg = { userLogin: rec.userLogin, author: rec.author || 'Участник', avatarGrad: rec.avatarGrad, text: rec.text || '', time: rec.time || '', ts: rec.ts || 0, id: rec.id, type: rec.type || 'text', media: rec.media || '', muid: rec.muid || '', dur: rec.dur || 0 };
 const arr = state.messagesByChat[rec.chatId];
 let added = false;
 if (!arr.some(m => msgKey(m) === msgKey(msg))) { arr.push(msg); added = true; }
@@ -517,7 +583,7 @@ if (msgs && msgs.length) state.messagesByChat[cid] = msgs.filter(m => (m.ts || 0
 });
 let inboxHasMsgs = false;
 const inbox = incoming.messagesByChat || {};
-Object.keys(inbox).forEach(cid => { if ((inbox[cid] || []).some(m => m && m.text)) inboxHasMsgs = true; });
+Object.keys(inbox).forEach(cid => { if ((inbox[cid] || []).some(m => m && (m.text || m.type))) inboxHasMsgs = true; });
 if (inboxHasMsgs) queueInboxMigration();
 Object.keys(state.messagesByChat).forEach(cid => { if (!state.chats.some(c => c.id === cid) && !dirtyDeleted.has(cid)) delete state.messagesByChat[cid]; });
 state.chats.forEach(c => { if (c.dm && !Array.isArray(c.dmUsers)) { const pair = parseDmPair(c.id); if (pair) c.dmUsers = pair; } });
@@ -529,7 +595,7 @@ try {
 const { data, error } = await db.from('notes2').select('content').eq('id', 1).single();
 if (error) { console.error('fetchRegistry:', error.message); return; }
 if (data && data.content) applyRegistry(data.content);
-} catch (e) { console.error('fetchRegistry exception:', e); }
+} catch (e) { console.error('fetchRegistry exception:', e); showDiagBanner('Нет связи с сервером: ' + (e && e.message ? e.message : e)); }
 isStateLoaded = true;
 }
 async function loadMessages(notify) {
@@ -537,7 +603,7 @@ try {
 const { data, error } = await db.from('notes2').select('id,content').gt('id', 1).limit(1000);
 if (error) { console.error('loadMessages:', error.message); return; }
 (data || []).forEach(row => {
-try { const rec = JSON.parse(row.content); rec.id = row.id; addMsgRecord(rec, false); } catch (e) {}
+try { const rec = JSON.parse(row.content); rec.id = row.id; if (rec.kind === 'call') { handleCallSignal(rec, row.id); return; } addMsgRecord(rec, false); } catch (e) {}
 });
 } catch (e) { console.error('loadMessages exception:', e); }
 if (currentUser) renderAll();
@@ -548,7 +614,7 @@ const { data, error } = await db.from('notes2').select('id,content').gt('id', 1)
 if (error) return;
 let added = false;
 (data || []).forEach(row => {
-try { const rec = JSON.parse(row.content); rec.id = row.id; if (addMsgRecord(rec, true)) added = true; } catch (e) {}
+try { const rec = JSON.parse(row.content); rec.id = row.id; if (rec.kind === 'call') { handleCallSignal(rec, row.id); return; } if (addMsgRecord(rec, true)) added = true; } catch (e) {}
 });
 if (added && currentUser) renderAll();
 } catch (e) {}
@@ -569,11 +635,11 @@ if (parsed && parsed.messagesByChat) source = parsed;
 if (!source) return;
 const inbox = source.messagesByChat || {};
 const entries = [];
-Object.keys(inbox).forEach(cid => { (inbox[cid] || []).forEach(m => { if (m && m.text) entries.push({ cid: cid, m: m }); }); });
+Object.keys(inbox).forEach(cid => { (inbox[cid] || []).forEach(m => { if (m && (m.text || m.type)) entries.push({ cid: cid, m: m }); }); });
 if (!entries.length) return;
 let failed = false;
 for (const en of entries) {
-const rec = { id: msgIdOf(en.cid, en.m.time, en.m.userLogin, en.m.text), chatId: en.cid, userLogin: en.m.userLogin, author: en.m.author, avatarGrad: en.m.avatarGrad, text: en.m.text, time: en.m.time, ts: 0 };
+const rec = { id: msgIdOf(en.cid, en.m.time, en.m.userLogin, en.m.text, en.m.muid), chatId: en.cid, userLogin: en.m.userLogin, author: en.m.author, avatarGrad: en.m.avatarGrad, text: en.m.text, time: en.m.time, ts: 0, type: en.m.type, media: en.m.media, muid: en.m.muid, dur: en.m.dur };
 const res = await insertMessage(rec);
 if (res === 'fail') { failed = true; break; }
 addMsgRecord(rec, false);
@@ -586,7 +652,7 @@ try {
 const { error } = await db.from('notes2').insert({ id: rec.id, content: JSON.stringify(rec) });
 if (!error) return 'ok';
 if (error.code === '23505' || /duplicate/i.test(error.message || '')) return 'dup';
-console.error('insertMessage:', error.message);
+console.error('insertMessage:', error.message); showDiagBanner('Ошибка записи: ' + (error.code || '') + ' ' + error.message);
 return 'fail';
 } catch (e) { console.error('insertMessage exception:', e); return 'fail'; }
 }
@@ -679,7 +745,7 @@ myChats.forEach(chat => {
 const msgs = state.messagesByChat[chat.id] || [];
 const lastMsg = msgs[msgs.length - 1];
 const isMyLast = lastMsg && currentUser && lastMsg.userLogin === currentUser.login;
-const previewText = lastMsg ? (isMyLast ? 'Вы' : lastMsg.author) + ': ' + lastMsg.text : (chat.desc || 'Нет сообщений');
+const previewText = lastMsg ? (isMyLast ? 'Вы' : lastMsg.author) + ': ' + mediaPreview(lastMsg) : (chat.desc || 'Нет сообщений');
 const timeText = lastMsg ? lastMsg.time : '';
 const readCount = lastReadCounts[chat.id] ?? msgs.length;
 const unread = chat.id === activeChatId ? 0 : Math.max(0, msgs.length - readCount);
@@ -734,6 +800,7 @@ headerTitleEl.textContent = 'Чат';
 headerSubtitleEl.textContent = 'в сети • Kactus Realtime';
 messagesEl.innerHTML = '<div class="empty-state">Выберите человека через поиск по логину, чтобы начать личную переписку.</div>';
 deleteChatBtn.style.display = 'none';
+updateCallBtns();
 return;
 }
 headerAvatarEl.textContent = chat.icon || '✉️';
@@ -741,6 +808,7 @@ headerAvatarEl.style.background = getAvatarGradient(chat.id);
 headerTitleEl.textContent = chat.title;
 headerSubtitleEl.textContent = chat.desc ? chat.desc + ' • в сети' : 'в сети • Kactus Realtime';
 deleteChatBtn.style.display = 'flex';
+updateCallBtns();
 const msgs = state.messagesByChat[chat.id] || [];
 const renderSig = chat.id + '|' + msgs.map(m => msgKey(m)).join('|');
 if (renderSig === lastRenderedSig) return;
@@ -755,8 +823,9 @@ const authorTag = msg.userLogin ? '@' + msg.userLogin : '';
 const initial = authorName.trim().charAt(0) || '?';
 const avatarGrad = msg.avatarGrad || getAvatarGradient(msg.userLogin || authorName);
 const row = document.createElement('div');
-row.className = 'msg-row ' + (isMine ? 'mine' : 'other');
-row.innerHTML = '<div class="avatar" style="background: ' + avatarGrad + '">' + escapeHtml(initial) + '</div><div class="msg"><div class="msg-author-row"><span class="msg-author">' + escapeHtml(authorName) + '</span>' + (authorTag ? '<span class="msg-username-tag">' + escapeHtml(authorTag) + '</span>' : '') + '</div><div>' + escapeHtml(msg.text) + '</div><div class="msg-footer"><span class="msg-time">' + escapeHtml(msg.time) + '</span>' + (isMine ? '<span class="msg-time">✓✓</span>' : '') + '</div></div>';
+row.className = 'msg-row ' + (msg.type === 'calllog' ? 'sys' : (isMine ? 'mine' : 'other'));
+if (msg.type === 'calllog') { row.innerHTML = '<div class="sys-msg">' + escapeHtml(msg.text || '') + '</div>'; messagesEl.appendChild(row); return; }
+row.innerHTML = '<div class="avatar" style="background: ' + avatarGrad + '">' + escapeHtml(initial) + '</div><div class="msg"><div class="msg-author-row"><span class="msg-author">' + escapeHtml(authorName) + '</span>' + (authorTag ? '<span class="msg-username-tag">' + escapeHtml(authorTag) + '</span>' : '') + '</div>' + mediaInner(msg) + '</div><div class="msg-footer"><span class="msg-time">' + escapeHtml(msg.time) + '</span>' + (isMine ? '<span class="msg-time">✓✓</span>' : '') + '</div></div>';
 messagesEl.appendChild(row);
 });
 if (nearBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -771,6 +840,7 @@ saveReadCount(chatId);
 lastRenderedSig = '';
 appShell.classList.add('mobile-chat-open');
 renderAll();
+updateCallBtns();
 inputEl.focus();
 }
 function closeMobileChat() { appShell.classList.remove('mobile-chat-open'); }
@@ -781,18 +851,18 @@ try { const parsedUser = JSON.parse(savedSession); if (parsedUser && parsedUser.
 }
 await fetchRegistry();
 await loadMessages(false);
-if (currentUser) renderAll();
+if (currentUser) { renderAll(); updateCallBtns(); }
 })();
-formEl.addEventListener('submit', async (e) => {
-e.preventDefault();
+async function dispatchSend(payload) {
 if (!currentUser) return;
 const chat = state.chats.find(c => c.id === activeChatId);
 if (!chat || !chatVisibleTo(chat, currentUser)) return;
-const text = inputEl.value.trim();
-if (!text) return;
+const text = (payload && payload.text ? String(payload.text) : '').trim();
+if (!text && (!payload || (payload.type || 'text') === 'text')) { console.warn('dispatchSend: empty text, aborted'); return; }
 const now = new Date();
 const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
-const rec = { id: msgIdOf(chat.id, timeStr, currentUser.login, text), chatId: chat.id, userLogin: currentUser.login, author: currentUser.displayName, avatarGrad: currentUser.avatarGrad, text: text, time: timeStr, ts: Date.now() };
+const muid = payload && payload.muid ? payload.muid : '';
+const rec = { id: msgIdOf(chat.id, timeStr, currentUser.login, text, muid), chatId: chat.id, userLogin: currentUser.login, author: currentUser.displayName, avatarGrad: currentUser.avatarGrad, text: text, time: timeStr, ts: Date.now(), type: payload.type || 'text', media: payload.media || '', muid: muid, dur: payload.dur || 0 };
 addMsgRecord(rec, false);
 saveReadCount(activeChatId);
 inputEl.value = '';
@@ -802,6 +872,125 @@ if (res === 'fail') {
 // запасной путь: сообщение попадает в реестр, миграция перевезёт его в отдельную строку
 await syncToSupabase({ includeInbox: true });
 }
+}
+const attachBtn = document.getElementById('attach-btn');
+const fileInput = document.getElementById('file-input');
+const micBtn = document.getElementById('mic-btn');
+const lightboxEl = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+function genMuid() { return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function fmtDur(s) { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function mediaPreview(m) {
+if (m && m.type === 'image') return '📷 Фото';
+if (m && m.type === 'audio') return '🎤 Голосовое' + (m.dur ? ' (' + fmtDur(m.dur) + ')' : '');
+return (m && m.text) || '';
+}
+function mediaInner(m) {
+if (m.type === 'image' && m.media) return '<img class="msg-img" src="' + escapeHtml(m.media) + '" alt="Фото">';
+if (m.type === 'audio' && m.media) return '<div class="msg-audio"><audio controls preload="metadata" src="' + escapeHtml(m.media) + '"></audio></div>';
+return '<div>' + escapeHtml(m.text || '') + '</div>';
+}
+attachBtn.addEventListener('click', () => { if (currentUser) fileInput.click(); });
+fileInput.addEventListener('change', async () => {
+const f = fileInput.files && fileInput.files[0];
+fileInput.value = '';
+if (!f || !currentUser) return;
+if (f.size > 12 * 1024 * 1024) { alert('Файл слишком большой (до 12 МБ)'); return; }
+try {
+const dataUrl = await compressImage(f);
+await dispatchSend({ type: 'image', media: dataUrl, muid: genMuid() });
+} catch (e) { console.error(e); alert('Не удалось обработать изображение: ' + (e && e.message ? e.message : e)); }
+});
+function compressImage(file) {
+return new Promise((resolve, reject) => {
+const reader = new FileReader();
+reader.onerror = reject;
+reader.onload = () => {
+const img = new Image();
+img.onerror = reject;
+img.onload = () => {
+try {
+const MAX = 1280;
+let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+if (!w || !h) { resolve(String(reader.result)); return; }
+if (w > MAX || h > MAX) { const k = MAX / Math.max(w, h); w = Math.round(w * k); h = Math.round(h * k); }
+const cv = document.createElement('canvas');
+cv.width = w; cv.height = h;
+cv.getContext('2d').drawImage(img, 0, 0, w, h);
+const out = cv.toDataURL('image/jpeg', 0.72);
+resolve(out.length < String(reader.result).length ? out : String(reader.result));
+} catch (e) { reject(e); }
+};
+img.src = String(reader.result);
+};
+reader.readAsDataURL(file);
+});
+}
+let mediaRecorder = null;
+let recChunks = [];
+let recStart = 0;
+let recTimer = null;
+let recStopping = false;
+function pickRecorderMime() {
+if (!window.MediaRecorder) return '';
+const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac', 'audio/ogg;codecs=opus'];
+for (const t of list) { try { if (MediaRecorder.isTypeSupported(t)) return t; } catch (e) {} }
+return '';
+}
+micBtn.addEventListener('click', async () => {
+if (!currentUser) return;
+if (mediaRecorder && mediaRecorder.state === 'recording') { stopRecording(true); return; }
+let stream = null;
+try {
+stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+const mime = pickRecorderMime();
+const opts = mime ? { mimeType: mime, audioBitsPerSecond: 24000 } : undefined;
+mediaRecorder = new MediaRecorder(stream, opts);
+recChunks = [];
+recStopping = false;
+mediaRecorder.ondataavailable = ev => { if (ev.data && ev.data.size) recChunks.push(ev.data); };
+mediaRecorder.onstop = () => {
+clearInterval(recTimer);
+micBtn.classList.remove('recording');
+micBtn.textContent = '🎤';
+inputEl.placeholder = 'Написать сообщение...';
+try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+if (!recStopping) return;
+const type = mediaRecorder.mimeType || 'audio/webm';
+const blob = new Blob(recChunks, { type: type });
+mediaRecorder = null;
+const dur = Math.round((Date.now() - recStart) / 1000);
+if (blob.size < 800) { alert('Запись пустая'); return; }
+if (blob.size > 3 * 1024 * 1024) { alert('Запись слишком длинная (макс. ~3 минуты)'); return; }
+const fr = new FileReader();
+fr.onload = () => { dispatchSend({ type: 'audio', media: String(fr.result), dur: dur, muid: genMuid() }); };
+fr.readAsDataURL(blob);
+};
+recStart = Date.now();
+mediaRecorder.start(250);
+micBtn.classList.add('recording');
+micBtn.textContent = '⏹';
+const upd = () => { const s = Math.floor((Date.now() - recStart) / 1000); inputEl.placeholder = 'Запись… ' + fmtDur(s); };
+upd(); recTimer = setInterval(upd, 1000);
+} catch (e) { console.error(e); alert('Нет доступа к микрофону: ' + (e && e.message ? e.message : e)); }
+});
+function stopRecording(send) {
+recStopping = !!send;
+if (mediaRecorder && mediaRecorder.state !== 'inactive') { try { mediaRecorder.stop(); } catch (e) {} }
+}
+messagesEl.addEventListener('click', (e) => {
+const im = e.target;
+if (im && im.classList && im.classList.contains('msg-img')) { lightboxImg.src = im.src; lightboxEl.classList.add('open'); }
+});
+function closeLightbox() { lightboxEl.classList.remove('open'); lightboxImg.removeAttribute('src'); }
+lightboxEl.addEventListener('click', closeLightbox);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+formEl.addEventListener('submit', async (e) => {
+e.preventDefault();
+if (!currentUser) { alert('Сначала войдите в аккаунт'); return; }
+const text = inputEl.value.trim();
+if (!text) return;
+await dispatchSend({ text: text, type: 'text', muid: genMuid() });
 });
 async function clearCurrentChat() {
 const chat = state.chats.find(c => c.id === activeChatId);
@@ -910,6 +1099,368 @@ await syncToSupabase();
 document.getElementById('new-chat-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); createNewChat(); } });
 document.getElementById('member-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); renderMemberList(); } });
 
+
+// --- Calls (WebRTC, сигналинг через notes2) ---
+const CALL_RTC_CONF = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
+let callState = null;
+let iceFlushTimer = null;
+let callSweepAt = 0;
+const processedCallRows = new Set();
+const callOverlayEl = document.getElementById('call-overlay');
+const callAvatarEl = document.getElementById('call-avatar');
+const callNameEl = document.getElementById('call-name');
+const callStatusEl = document.getElementById('call-status');
+const callVideoWrapEl = document.getElementById('call-video-wrap');
+const remoteVideoEl = document.getElementById('call-remote-video');
+const localVideoEl = document.getElementById('call-local-video');
+const callAcceptBtn = document.getElementById('call-accept-btn');
+const callDeclineBtn = document.getElementById('call-decline-btn');
+const callMicBtn = document.getElementById('call-mic-btn');
+const callCamBtn = document.getElementById('call-cam-btn');
+const callEndBtn = document.getElementById('call-end-btn');
+const callTipEl = document.getElementById('call-tip');
+let ringTimer = null, vibrateTimer = null, ringAudioCtx = null;
+
+function callToast(text) {
+  const t = document.getElementById('call-toast');
+  if (!t || !text) return;
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove('show'), 3400);
+}
+function callPeerOf(chat) {
+  if (!chat || !chat.dm || !currentUser) return null;
+  const list = Array.isArray(chat.dmUsers) ? chat.dmUsers : (parseDmPair(chat.id) || []);
+  return list.find(l => l !== currentUser.login) || null;
+}
+async function sendCallSignal(chatId, sid, type, data, to, extra) {
+  if (!currentUser) return;
+  const rec = Object.assign({ kind: 'call', chatId: chatId, from: currentUser.login, to: to || '', sid: sid, type: type, data: data || '', ts: Date.now() }, extra || {});
+  try {
+    const id = parseInt(sha256Hex('kactus_call_' + Date.now() + '|' + Math.random().toString(36) + '|' + sid + '|' + type).slice(0, 13), 16);
+    await db.from('notes2').insert({ id: id, content: JSON.stringify(rec) });
+  } catch (e) { console.error('sendCallSignal:', e); }
+}
+function deleteCallRow(rowId) { if (rowId == null) return; try { db.from('notes2').delete().eq('id', rowId); } catch (e) {} }
+function startRingtone() {
+  stopRingtone();
+  try {
+    ringAudioCtx = ringAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ringAudioCtx.state === 'suspended' && ringAudioCtx.resume) ringAudioCtx.resume();
+    const ctx = ringAudioCtx;
+    const beep = () => {
+      try {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = 440;
+        g.gain.setValueAtTime(0.0001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.55);
+      } catch (e) {}
+    };
+    beep();
+    ringTimer = setInterval(beep, 1600);
+  } catch (e) {}
+}
+function stopRingtone() { if (ringTimer) { clearInterval(ringTimer); ringTimer = null; } }
+function startVibrate() { if (!navigator.vibrate) return; stopVibrate(); vibrateTimer = setInterval(() => { try { navigator.vibrate([350, 250, 350]); } catch (e) {} }, 1800); }
+function stopVibrate() { if (vibrateTimer) { clearInterval(vibrateTimer); vibrateTimer = null; } try { navigator.vibrate && navigator.vibrate(0); } catch (e) {} }
+function setStatusCall(s) { callStatusEl.textContent = s || ''; }
+function updateCallVideoUI() {
+  const isVideo = !!(callState && callState.video);
+  callVideoWrapEl.classList.toggle('active', isVideo);
+  if (isVideo && remoteVideoEl.srcObject) remoteVideoEl.play().catch(() => {});
+  if (isVideo && localVideoEl.srcObject) localVideoEl.play().catch(() => {});
+}
+function showCallUI(name, status, incoming) {
+  callNameEl.textContent = name || 'Звонок';
+  setStatusCall(status);
+  callAvatarEl.textContent = (name || '?').trim().charAt(0).toUpperCase();
+  callAvatarEl.style.background = getAvatarGradient(callState ? callState.peer : name);
+  callAcceptBtn.style.display = incoming ? 'flex' : 'none';
+  callDeclineBtn.style.display = incoming ? 'flex' : 'none';
+  callMicBtn.style.display = incoming ? 'none' : 'flex';
+  callMicBtn.textContent = '🎤';
+  callMicBtn.classList.remove('off');
+  callCamBtn.style.display = (!incoming && callState && callState.video) ? 'flex' : 'none';
+  callCamBtn.classList.remove('off');
+  callTipEl.textContent = incoming ? 'Kactus Call' : 'P2P-звонок Kactus';
+  callOverlayEl.classList.add('open');
+  updateCallVideoUI();
+}
+function hideCallUI() { callOverlayEl.classList.remove('open'); callVideoWrapEl.classList.remove('active'); }
+function stopAllCallMedia() {
+  if (callState && callState.localStream) { try { callState.localStream.getTracks().forEach(t => t.stop()); } catch (e) {} }
+  remoteVideoEl.srcObject = null;
+  localVideoEl.srcObject = null;
+  const ra = document.getElementById('call-remote-audio');
+  if (ra) ra.srcObject = null;
+}
+function dismissIncoming(reason) {
+  if (callState) { clearTimeout(callState.ringTimeout); clearInterval(callState.statsTimer); clearTimeout(callState.failTimer); try { callState.pc && callState.pc.close(); } catch (e) {} }
+  callState = null;
+  stopRingtone(); stopVibrate();
+  clearInterval(iceFlushTimer); iceFlushTimer = null;
+  hideCallUI();
+  stopAllCallMedia();
+  if (reason) callToast(reason);
+}
+async function postCallLog(text) {
+  if (!currentUser || !text || !callState) return;
+  const chatId = callState.chatId, sid = callState.sid;
+  if (!state.chats.some(c => c.id === chatId)) return;
+  const now = new Date();
+  const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+  const rec = { id: msgIdOf(chatId, timeStr, currentUser.login, text, sid), chatId: chatId, userLogin: currentUser.login, author: currentUser.displayName, avatarGrad: currentUser.avatarGrad, text: text, time: timeStr, ts: Date.now(), type: 'calllog', muid: 'log' + sid };
+  const res = await insertMessage(rec);
+  if (res === 'fail') { addMsgRecord(rec, false); renderAll(); await syncToSupabase({ includeInbox: true }); }
+}
+function postCallLogCtx(chatId, sid, text) {
+  if (!currentUser || !text) return;
+  if (!state.chats.some(c => c.id === chatId)) return;
+  const now = new Date();
+  const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+  const rec = { id: msgIdOf(chatId, timeStr, currentUser.login, text, sid), chatId: chatId, userLogin: currentUser.login, author: currentUser.displayName, avatarGrad: currentUser.avatarGrad, text: text, time: timeStr, ts: Date.now(), type: 'calllog', muid: 'log' + sid };
+  insertMessage(rec).then((res) => {
+    if (res === 'fail') { addMsgRecord(rec, false); renderAll(); syncToSupabase({ includeInbox: true }); }
+  });
+}
+async function setupCallMedia(withVideo) {
+  try {
+    const constraints = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: withVideo ? { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } : false };
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    if (callState) callState.localStream = stream;
+    if (withVideo) { localVideoEl.srcObject = stream; localVideoEl.muted = true; localVideoEl.play().catch(() => {}); }
+    return true;
+  } catch (e) { console.error('getUserMedia:', e); return false; }
+}
+function scheduleIceFlush(final) {
+  if (!callState) return;
+  if (final) { clearTimeout(iceFlushTimer); iceFlushTimer = null; flushCands(); return; }
+  if (iceFlushTimer) return;
+  iceFlushTimer = setTimeout(() => { iceFlushTimer = null; flushCands(); }, 350);
+}
+function flushCands() {
+  if (!callState || !callState.pendingCands || !callState.pendingCands.length) return;
+  const cands = callState.pendingCands.splice(0);
+  sendCallSignal(callState.chatId, callState.sid, 'ice', JSON.stringify(cands), callState.peer);
+}
+async function applyRemoteCands(rec) {
+  let cands = [];
+  try { cands = JSON.parse(rec.data || '[]'); } catch (e) { return; }
+  for (const c of cands) { try { await callState.pc.addIceCandidate(c); } catch (e) {} }
+}
+async function onSignalIce(rec) {
+  if (!callState || callState.sid !== rec.sid) return;
+  if (!callState.pc || !callState.pc.remoteDescription) { (callState.pendingRemoteCands = callState.pendingRemoteCands || []).push(rec); return; }
+  await applyRemoteCands(rec);
+}
+function wirePc(pc) {
+  pc.onicecandidate = (ev) => {
+    if (!callState || callState.pc !== pc) return;
+    if (ev.candidate) { callState.pendingCands.push(ev.candidate); scheduleIceFlush(false); }
+    else scheduleIceFlush(true);
+  };
+  pc.ontrack = (ev) => {
+    if (!callState || callState.pc !== pc) return;
+    const stream = ev.streams && ev.streams[0];
+    if (!stream) return;
+    callState.remoteStream = stream;
+    if (callState.video) { remoteVideoEl.srcObject = stream; updateCallVideoUI(); }
+    const ra = document.getElementById('call-remote-audio');
+    if (ra) { ra.srcObject = stream; ra.play().catch(() => {}); }
+  };
+  pc.onconnectionstatechange = () => {
+    if (!callState || callState.pc !== pc) return;
+    const st = pc.connectionState;
+    if (st === 'connected') onCallConnected();
+    else if (st === 'failed') { callToast(callState.role === 'caller' ? 'Не удалось соединиться' : 'Связь потеряна'); endCall(true); }
+    else if (st === 'disconnected') { clearTimeout(callState.failTimer); callState.failTimer = setTimeout(() => { if (callState && callState.pc === pc && pc.connectionState !== 'connected') endCall(true); }, 4000); }
+    else if (st === 'closed') { if (callState) endCall(false); }
+  };
+}
+function onCallConnected() {
+  if (!callState || callState.connectedAt) return;
+  callState.connectedAt = Date.now();
+  stopRingtone(); stopVibrate();
+  setStatusCall('00:00');
+  updateCallVideoUI();
+  callState.statsTimer = setInterval(() => {
+    if (!callState || !callState.connectedAt) return;
+    setStatusCall(fmtDur(Math.floor((Date.now() - callState.connectedAt) / 1000)));
+  }, 1000);
+}
+async function startCallUI(video) {
+  if (!currentUser) return;
+  const chat = state.chats.find(c => c.id === activeChatId);
+  const peer = callPeerOf(chat);
+  if (!peer) { callToast('Звонить можно только в личном чате'); return; }
+  if (callState) { callToast('Линия занята — завершите текущий звонок'); return; }
+  if (!window.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { callToast('Браузер не поддерживает звонки'); return; }
+  callState = { sid: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), chatId: chat.id, peer: peer, role: 'caller', video: !!video, answered: false, connectedAt: 0, pendingCands: [], pendingRemoteCands: [], micOn: true, camOn: !!video };
+  showCallUI(state.users[peer] ? state.users[peer].displayName : '@' + peer, 'Вызов…', false);
+  callState.ringTimeout = setTimeout(() => {
+    if (callState && callState.role === 'caller' && !callState.answered) { postCallLog('📞 Отменённый звонок'); endCall(true); }
+  }, 40000);
+  let ok = await setupCallMedia(callState.video);
+  if (!ok && callState.video) { callState.video = false; callState.camOn = false; updateCallVideoUI(); ok = await setupCallMedia(false); }
+  if (!ok) { callToast('Нет доступа к микрофону'); endCall(false); return; }
+  try {
+    const pc = new RTCPeerConnection(CALL_RTC_CONF);
+    wirePc(pc);
+    callState.pc = pc;
+    callState.localStream.getTracks().forEach(tr => pc.addTrack(tr, callState.localStream));
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await sendCallSignal(callState.chatId, callState.sid, 'offer', JSON.stringify(pc.localDescription), peer, { video: callState.video });
+  } catch (e) { console.error('startCall:', e); callToast('Не удалось начать звонок'); endCall(true); }
+}
+async function acceptCall() {
+  if (!callState || callState.role !== 'callee' || callState.answered) return;
+  callState.answered = true;
+  clearTimeout(callState.ringTimeout);
+  stopRingtone(); stopVibrate();
+  setStatusCall('Соединение…');
+  let ok = await setupCallMedia(callState.video);
+  if (!ok && callState.video) { callState.video = false; updateCallVideoUI(); ok = await setupCallMedia(false); }
+  if (!ok) { callToast('Нет доступа к микрофону'); sendCallSignal(callState.chatId, callState.sid, 'reject', '', callState.peer); dismissIncoming(''); return; }
+  try {
+    const pc = new RTCPeerConnection(CALL_RTC_CONF);
+    wirePc(pc);
+    callState.pc = pc;
+    callState.localStream.getTracks().forEach(tr => pc.addTrack(tr, callState.localStream));
+    await pc.setRemoteDescription(JSON.parse(callState.sdpOffer));
+    const buf = callState.pendingRemoteCands || []; callState.pendingRemoteCands = [];
+    for (const r of buf) await applyRemoteCands(r);
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await sendCallSignal(callState.chatId, callState.sid, 'answer', JSON.stringify(pc.localDescription), callState.peer);
+  } catch (e) {
+    console.error('acceptCall:', e);
+    sendCallSignal(callState.chatId, callState.sid, 'reject', '', callState.peer);
+    dismissIncoming('Не удалось принять звонок');
+  }
+}
+function declineCall() {
+  if (!callState || callState.role !== 'callee') return;
+  if (!callState.answered) postCallLog('📞 Звонок отклонён');
+  sendCallSignal(callState.chatId, callState.sid, 'reject', '', callState.peer);
+  dismissIncoming('');
+}
+function hangupCall() {
+  if (!callState) return;
+  if (callState.role === 'callee' && !callState.answered) { declineCall(); return; }
+  endCall(true);
+}
+function endCall(sendBye) {
+  if (sendBye && callState) sendCallSignal(callState.chatId, callState.sid, 'end', '', callState.peer);
+  const st = callState;
+  if (st) { clearTimeout(st.ringTimeout); clearInterval(st.statsTimer); clearTimeout(st.failTimer); try { st.pc && st.pc.close(); } catch (e) {} }
+  callState = null;
+  stopRingtone(); stopVibrate();
+  clearInterval(iceFlushTimer); iceFlushTimer = null;
+  hideCallUI();
+  stopAllCallMedia();
+}
+function onIncomingOffer(rec, chat) {
+  if (Date.now() - (rec.ts || 0) > 50000) return;
+  if (callState) { sendCallSignal(rec.chatId, rec.sid, 'busy', '', rec.from); return; }
+  if (!window.RTCPeerConnection) return;
+  callState = { sid: rec.sid, chatId: rec.chatId, peer: rec.from, role: 'callee', video: !!rec.video, sdpOffer: rec.data, answered: false, connectedAt: 0, pendingCands: [], pendingRemoteCands: [], micOn: true, camOn: !!rec.video };
+  const peerUser = state.users[rec.from];
+  showCallUI(peerUser ? peerUser.displayName : '@' + rec.from, rec.video ? 'Входящий видеозвонок' : 'Входящий звонок', true);
+  startRingtone(); startVibrate();
+  showNotification(peerUser ? peerUser.displayName : '@' + rec.from, rec.video ? 'Входящий видеозвонок' : 'Входящий звонок', 'kactus-call');
+  callState.ringTimeout = setTimeout(() => {
+    if (callState && callState.role === 'callee' && !callState.answered) {
+      postCallLog('📞 Пропущенный звонок');
+      endCall(true);
+    }
+  }, 45000);
+}
+function onSignalAnswer(rec) {
+  if (callState && callState.role === 'callee' && callState.sid === rec.sid && !callState.answered) { dismissIncoming('Звонок принят на другом устройстве'); return; }
+  if (!callState || callState.role !== 'caller' || callState.sid !== rec.sid || callState.answered) return;
+  callState.answered = true;
+  clearTimeout(callState.ringTimeout);
+  let sdp = null;
+  try { sdp = JSON.parse(rec.data); } catch (e) { endCall(true); return; }
+  callState.pc.setRemoteDescription(sdp).then(() => {
+    const buf = callState.pendingRemoteCands || []; callState.pendingRemoteCands = [];
+    for (const r of buf) applyRemoteCands(r);
+    setStatusCall('Соединение…');
+    flushCands();
+  }).catch((e) => { console.error('setRemoteDescription:', e); endCall(true); });
+}
+function onSignalEnd(rec) {
+  if (!callState || callState.sid !== rec.sid) return;
+  const isCallee = callState.role === 'callee';
+  const wasAnswered = callState.answered;
+  const dur = callState.connectedAt ? Math.floor((Date.now() - callState.connectedAt) / 1000) : 0;
+  const logCtx = isCallee && wasAnswered ? { chatId: callState.chatId, sid: callState.sid } : null;
+  dismissIncoming('Звонок завершён');
+  if (logCtx) postCallLogCtx(logCtx.chatId, logCtx.sid, '📞 Звонок · ' + fmtDur(dur));
+}
+function onSignalReject(rec) {
+  if (!callState || callState.sid !== rec.sid) return;
+  callToast('Звонок отклонён');
+  endCall(false);
+}
+function onSignalBusy(rec) {
+  if (!callState || callState.sid !== rec.sid) return;
+  callToast('Собеседник сейчас занят');
+  endCall(false);
+}
+function handleCallSignal(rec, rowId) {
+  if (processedCallRows.has(rowId)) return;
+  processedCallRows.add(rowId);
+  if (processedCallRows.size > 800) processedCallRows.clear();
+  if (!currentUser || !rec || rec.from === currentUser.login) return;
+  if (rec.to && rec.to !== currentUser.login) return;
+  deleteCallRow(rowId);
+  const chat = state.chats.find(c => c.id === rec.chatId);
+  if (!chat) return;
+  if (rec.type === 'offer') onIncomingOffer(rec, chat);
+  else if (rec.type === 'answer') onSignalAnswer(rec);
+  else if (rec.type === 'ice') onSignalIce(rec);
+  else if (rec.type === 'end') onSignalEnd(rec);
+  else if (rec.type === 'reject') onSignalReject(rec);
+  else if (rec.type === 'busy') onSignalBusy(rec);
+}
+async function sweepCallRows() {
+  if (Date.now() - callSweepAt < 60000) return;
+  callSweepAt = Date.now();
+  try {
+    const { data } = await db.from('notes2').select('id,content').gt('id', 1).limit(1000);
+    (data || []).forEach(row => {
+      let rec = null;
+      try { rec = JSON.parse(row.content); } catch (e) { return; }
+      if (rec && rec.kind === 'call' && Date.now() - (rec.ts || 0) > 600000) deleteCallRow(row.id);
+    });
+  } catch (e) {}
+}
+function updateCallBtns() {
+  const chat = state.chats.find(c => c.id === activeChatId);
+  const show = !!(chat && chat.dm && callPeerOf(chat));
+  document.querySelectorAll('.call-dm-btn').forEach(b => { b.style.display = show ? 'flex' : 'none'; });
+}
+function toggleCallMic() {
+  if (!callState || !callState.localStream) return;
+  callState.micOn = !callState.micOn;
+  callState.localStream.getAudioTracks().forEach(t => { t.enabled = callState.micOn; });
+  callMicBtn.textContent = callState.micOn ? '🎤' : '🔇';
+  callMicBtn.classList.toggle('off', !callState.micOn);
+}
+function toggleCallCam() {
+  if (!callState || !callState.localStream) return;
+  callState.camOn = !callState.camOn;
+  callState.localStream.getVideoTracks().forEach(t => { t.enabled = callState.camOn; });
+  callCamBtn.classList.toggle('off', !callState.camOn);
+}
+window.addEventListener('beforeunload', () => { if (callState) endCall(true); });
+
 // --- Notifications ---
 
 function notifySupported() {
@@ -958,7 +1509,7 @@ function notifyForMessage(chat, msg) {
   if (msg.userLogin === currentUser.login) return;
   if (document.visibilityState === 'visible' && activeChatId === chat.id) return;
   const title = (chat.dm ? (msg.author || 'Сообщение') : chat.title || 'Чат');
-  const body = (msg.author ? msg.author + ': ' : '') + (msg.text || '');
+  const body = (msg.author ? msg.author + ': ' : '') + (mediaPreview(msg) || '');
   const tag = 'kactus-' + chat.id;
   showNotification(title, body, tag);
 }
@@ -968,9 +1519,9 @@ db.channel('room1').on('postgres_changes', { event: '*', schema: 'public', table
 const row = payload && payload.new;
 if (!row || !row.content) return;
 if (row.id === 1) { applyRegistry(row.content); return; }
-try { const rec = JSON.parse(row.content); rec.id = row.id; if (addMsgRecord(rec, true) && currentUser) renderAll(); } catch (e) {}
+try { const rec = JSON.parse(row.content); rec.id = row.id; if (rec.kind === 'call') { handleCallSignal(rec, row.id); return; } if (addMsgRecord(rec, true) && currentUser) renderAll(); } catch (e) {}
 }).subscribe();
-setInterval(async () => { if (currentUser) { await fetchRegistry(); await pollMessages(); } }, 5000);
+setInterval(async () => { if (currentUser) { await fetchRegistry(); await pollMessages(); sweepCallRows(); } }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && currentUser) { fetchRegistry(); pollMessages(); } });
 window.addEventListener('focus', () => { if (currentUser) { fetchRegistry(); pollMessages(); } });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNewChatModal(); });
