@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Kactus v3.1 (01.01) - Мессенджер</title>
+<title>Kactus v3.2 (01.01) - Мессенджер</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root { --kac-green: #2ECC71; --kac-emerald: #1F9D55; --kac-teal: #17A589; --kac-mint: #58D68D; --kac-gradient: linear-gradient(135deg, #2ECC71 0%, #1F9D55 100%); --kac-accent-gradient: linear-gradient(135deg, #58D68D 0%, #2ECC71 50%, #1F9D55 100%); --bg-outer: #e8f5e9; --bg-sidebar: #ffffff; --bg-chat: #f1f8f2; --bg-surface: #ffffff; --bg-input: #e8f5e9; --bg-hover: #e0f2e8; --bg-active-chat: linear-gradient(135deg, rgba(46, 204, 113, 0.14) 0%, rgba(31, 157, 85, 0.14) 100%); --text-primary: #14231a; --text-secondary: #5d7a68; --msg-other-bg: #ffffff; --msg-other-text: #14231a; --msg-mine-bg: linear-gradient(135deg, #2ECC71 0%, #34C98a 100%); --msg-mine-text: #ffffff; --border-color: rgba(46, 204, 113, 0.18); --shadow: 0 12px 40px rgba(23, 101, 60, 0.12); --danger: #e74c3c; }
@@ -469,9 +469,32 @@ if (existing) { if (!Array.isArray(existing.dmUsers)) existing.dmUsers = pair; r
 const peer = state.users[peerLogin];
 state.chats.push({ id: id, title: peer ? peer.displayName : '@' + peerLogin, icon: '✉️', verified: false, system: false, dm: true, peerLogin: peerLogin, dmUsers: pair, desc: 'Личные сообщения с @' + peerLogin });
 if (!state.messagesByChat[id]) state.messagesByChat[id] = [];
+scheduleRegistrySync();
 return id;
 }
 function openDmWith(peerLogin) { const id = ensureDmChat(peerLogin); if (id) selectChat(id); }
+let pendingChatSync = false;
+function scheduleRegistrySync() {
+if (pendingChatSync) return;
+pendingChatSync = true;
+setTimeout(function() { pendingChatSync = false; syncToSupabase(); }, 2500);
+}
+function ensureChatFromId(chatId) {
+if (!chatId || state.chats.some(c => c.id === chatId)) return;
+const my = currentUser ? currentUser.login : '';
+let chat = null;
+if (chatId.indexOf('dm_') === 0) {
+  const pair = parseDmPair(chatId);
+  if (!pair) return;
+  const peer = pair[0] === my ? pair[1] : pair[0];
+  chat = { id: chatId, title: peer, icon: '\u2709\uFE0F', verified: false, system: false, dm: true, peerLogin: peer, dmUsers: pair, desc: '\u041B\u0438\u0447\u043D\u044B\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u0441 @' + peer };
+} else if (chatId.indexOf('chat_') === 0) {
+  chat = { id: chatId, title: '\u0413\u0440\u0443\u043F\u043F\u043E\u0432\u043E\u0439 \u0447\u0430\u0442', icon: '\u{1F465}', verified: false, system: false, desc: '\u0413\u0440\u0443\u043F\u043F\u043E\u0432\u043E\u0439 \u0447\u0430\u0442' };
+} else return;
+state.chats.push(chat);
+if (!state.messagesByChat[chatId]) state.messagesByChat[chatId] = [];
+scheduleRegistrySync();
+}
 function applyUserSession(userObj) {
 currentUser = userObj;
 localStorage.setItem('kactus_session_user', JSON.stringify(userObj));
@@ -545,6 +568,7 @@ return parseInt(h.slice(0, 13), 16);
 function addMsgRecord(rec, notify) {
 if (!rec || !rec.chatId || rec.id == null) return false;
 if (rec.kind === 'call') return false;
+if (!state.chats.some(c => c.id === rec.chatId)) ensureChatFromId(rec.chatId);
 if (knownMsgIds.has(rec.id)) return false;
 knownMsgIds.add(rec.id);
 if (!state.messagesByChat[rec.chatId]) state.messagesByChat[rec.chatId] = [];
